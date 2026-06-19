@@ -1,0 +1,303 @@
+# Important Design Principles (Beyond SOLID)
+
+After learning SOLID principles, there are several other important design principles that help in writing maintainable and scalable software systems.
+
+These principles are commonly applied in backend development and system design.
+
+---
+
+# 1. DRY Principle (Don't Repeat Yourself)
+
+## Definition
+
+Every piece of knowledge or logic should have **a single, unambiguous representation** in the system.
+
+Avoid duplicating code or business logic.
+
+---
+
+## ❌ Bad Example (Duplicate Logic)
+
+```go
+func CalculateOrderPrice(price float64) float64 {
+    tax := price * 0.18
+    return price + tax
+}
+
+func CalculateInvoicePrice(price float64) float64 {
+    tax := price * 0.18
+    return price + tax
+}
+```
+
+### Problem
+
+Tax calculation logic is duplicated.
+
+If tax rate changes, we must update multiple places.
+
+---
+
+## ✅ Good Design
+
+```go
+func CalculateTax(price float64) float64 {
+    return price * 0.18
+}
+
+func CalculateTotal(price float64) float64 {
+    return price + CalculateTax(price)
+}
+```
+
+Now the tax logic exists **in only one place**.
+
+---
+
+# 2. KISS Principle (Keep It Simple, Stupid)
+
+## Definition
+
+Systems should be **as simple as possible**, avoiding unnecessary complexity.
+
+Overengineering makes systems harder to maintain and understand.
+
+---
+
+## ❌ Overengineered Code
+
+```go
+type PaymentProcessorFactoryManager struct {
+    processorFactory PaymentFactory
+}
+```
+
+For a simple system, this level of abstraction is unnecessary.
+
+---
+
+## ✅ Simple Design
+
+```go
+type PaymentProcessor interface {
+    Pay(amount float64)
+}
+```
+
+Simple interfaces are easier to maintain and extend.
+
+---
+
+# 3. YAGNI Principle (You Aren't Gonna Need It)
+
+## Definition
+
+Do not implement features **until they are actually required**.
+
+Developers often design for hypothetical future requirements.
+
+---
+
+## ❌ Bad Design
+
+Designing a complex system supporting:
+
+- Credit Card
+- UPI
+- PayPal
+- Crypto
+- NetBanking
+
+when the current requirement is only:
+
+- Credit Card
+- UPI
+
+This increases complexity unnecessarily.
+
+---
+
+## ✅ Good Design
+
+Implement only the required functionality while keeping the design extendable.
+
+```go
+type PaymentProcessor interface {
+    Pay(amount float64)
+}
+```
+
+Add new implementations only when needed.
+
+---
+
+# 4. Composition Over Inheritance
+
+Prefer **composition** instead of deep inheritance hierarchies.
+
+Composition means one struct **contains another struct**.
+
+---
+
+## ❌ Struct Embedding (Similar to Inheritance)
+
+```go
+type Engine struct {}
+
+func (e Engine) Start() {
+    fmt.Println("Engine started")
+}
+
+type Car struct {
+    Engine
+}
+```
+
+Now we can do:
+
+```go
+car := Car{}
+car.Start()
+```
+
+Engine methods are **promoted automatically**, which exposes internal behavior.
+
+---
+
+## ✅ Composition (Better Control)
+
+```go
+type Engine struct {}
+
+func (e Engine) Start() {
+    fmt.Println("Engine started")
+}
+
+type Car struct {
+    engine Engine
+}
+
+func (c Car) StartCar() {
+    c.engine.Start()
+}
+```
+
+Now the engine is internal and controlled by `Car`.
+
+---
+
+# 5. Law of Demeter (Principle of Least Knowledge)
+
+## Definition
+
+A module should **only communicate with its immediate dependencies**.
+
+It should not depend on deep internal structures.
+
+---
+
+## ❌ Bad Example
+
+```go
+order.Customer.Address.City
+```
+
+This tightly couples code with internal object structures.
+
+---
+
+## ✅ Better Design
+
+```go
+func (o Order) GetCustomerCity() string {
+    return o.customer.address.city
+}
+```
+
+Now external code only calls:
+
+```
+order.GetCustomerCity()
+```
+
+Internal structure remains hidden.
+
+---
+
+# 6. Separation of Concerns (SOC)
+
+## Definition
+
+Different parts of the system should handle **separate responsibilities**.
+
+Each layer focuses on a specific concern.
+
+---
+
+## Example Backend Architecture
+
+| Layer | Responsibility |
+|------|---------------|
+| Controller | Handle HTTP requests |
+| Service | Business logic |
+| Repository | Database operations |
+
+---
+
+## Example
+
+```go
+type UserRepository struct {}
+
+func (r UserRepository) SaveUser() {}
+```
+
+```go
+type UserService struct {
+    repo UserRepository
+}
+
+func (s UserService) CreateUser() {
+    s.repo.SaveUser()
+}
+```
+
+```go
+type UserController struct {
+    service UserService
+}
+
+func (c UserController) CreateUserHandler() {
+    c.service.CreateUser()
+}
+```
+
+Each layer now has a **clear responsibility**.
+
+---
+
+# Summary of Important Principles
+
+| Principle | Key Idea |
+|-----------|----------|
+| DRY | Avoid duplicate code |
+| KISS | Keep systems simple |
+| YAGNI | Build only what is needed |
+| Composition Over Inheritance | Prefer struct composition |
+| Law of Demeter | Avoid deep object dependencies |
+| Separation of Concerns | Split responsibilities into layers |
+
+---
+
+# Practical Tip for System Design
+
+When designing systems:
+
+- Avoid duplicated logic (**DRY**)
+- Keep solutions simple (**KISS**)
+- Don't design unnecessary features (**YAGNI**)
+- Use composition instead of inheritance
+- Limit dependencies between modules (**Law of Demeter**)
+- Separate layers (**Separation of Concerns**)
+
+Following these principles results in **cleaner, scalable, and maintainable software systems**.

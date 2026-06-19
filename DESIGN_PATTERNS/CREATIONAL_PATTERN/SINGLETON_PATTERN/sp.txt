@@ -1,0 +1,96 @@
+Title: Singleton Pattern for Database Connection Pool in Go
+
+---
+
+## 1. Introduction
+
+A **singleton** ensures that only **one instance** of an object exists throughout the application lifecycle. This is crucial for resources like database connection pools to avoid creating multiple pools, which can lead to resource wastage and connection exhaustion.
+
+---
+
+## 2. Why Use Singleton for DB Connection Pool
+
+* **Single Pool**: Ensures only one connection pool exists.
+* **Resource Management**: Avoids creating multiple DB connections unnecessarily.
+* **Thread Safety**: Multiple goroutines can safely use the same pool.
+* **Performance**: Efficiently reuses connections.
+
+---
+
+## 3. Implementation in Go
+
+```go
+package db
+
+import (
+    "database/sql"
+    _ "github.com/lib/pq" // PostgreSQL driver
+    "sync"
+)
+
+var (
+    db   *sql.DB
+    once sync.Once
+)
+
+// GetDB returns the singleton instance of the database connection pool
+func GetDB() *sql.DB {
+    once.Do(func() {
+        var err error
+        db, err = sql.Open("postgres", "user=postgres password=secret dbname=mydb sslmode=disable")
+        if err != nil {
+            panic(err)
+        }
+        // Configure connection pool
+        db.SetMaxOpenConns(10) // max connections
+        db.SetMaxIdleConns(5)  // idle connections
+    })
+    return db
+}
+```
+
+---
+
+## 4. Usage Example
+
+```go
+package main
+
+import (
+    "fmt"
+    "myapp/db"
+    "sync"
+)
+
+func queryData(wg *sync.WaitGroup) {
+    defer wg.Done()
+    conn := db.GetDB() // get singleton pool
+    // perform query using conn
+    fmt.Println("Using DB connection from pool", conn)
+}
+
+func main() {
+    var wg sync.WaitGroup
+
+    for i := 0; i < 5; i++ {
+        wg.Add(1)
+        go queryData(&wg)
+    }
+
+    wg.Wait()
+}
+```
+
+### Explanation
+
+* `once.Do` ensures **only one instance** of the connection pool is created.
+* Multiple goroutines share the same pool and borrow/release connections efficiently.
+* Avoids creating multiple pools which can overload the database.
+
+---
+
+## 5. Summary
+
+* Singleton pattern ensures a **single instance** of the DB connection pool.
+* Efficiently manages multiple connections for concurrent goroutines.
+* Commonly used for DB, configuration, logger, and cache instances in Go applications.

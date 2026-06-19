@@ -1,0 +1,385 @@
+# SOLID Principles Explained with Golang Examples
+
+As software systems grow, code can become difficult to maintain, extend, and test.  
+The **SOLID principles**, introduced by Robert C. Martin (Uncle Bob), help developers design systems that are:
+
+- Maintainable
+- Extensible
+- Testable
+- Loosely Coupled
+
+---
+
+# 1. Single Responsibility Principle (SRP)
+
+## Definition
+A class or struct should have **only one reason to change**.
+
+If a component handles multiple responsibilities, modifying one behavior may break others.
+
+---
+
+## ❌ Bad Example (Violation)
+
+Imagine an `OrderService` doing everything.
+
+```go
+type OrderService struct {
+    db *sql.DB
+}
+
+func (os *OrderService) CreateOrder(order Order) error {
+
+    // Save order
+    _, err := os.db.Exec("INSERT INTO orders VALUES (...)")
+    if err != nil {
+        return err
+    }
+
+    // Send email notification
+    fmt.Println("Sending confirmation email")
+
+    return nil
+}
+```
+
+### Problem
+
+This struct has two responsibilities:
+
+1. Saving orders
+2. Sending notifications
+
+If notification logic changes → this class must change.
+
+---
+
+## ✅ Good Design (Following SRP)
+
+Separate responsibilities.
+
+```go
+type OrderRepository struct {
+    db *sql.DB
+}
+
+func (or *OrderRepository) Save(order Order) error {
+    _, err := or.db.Exec("INSERT INTO orders VALUES (...)")
+    return err
+}
+```
+
+```go
+type NotificationService struct {}
+
+func (ns *NotificationService) SendOrderConfirmation() {
+    fmt.Println("Sending confirmation email")
+}
+```
+
+Now each component has **one responsibility**.
+
+---
+
+# 2. Open Closed Principle (OCP)
+
+## Definition
+
+Software should be:
+
+- **Open for extension**
+- **Closed for modification**
+
+When new functionality is added, **existing code should not change**.
+
+---
+
+## ❌ Bad Example
+
+```go
+func ProcessPayment(paymentType string) {
+
+    if paymentType == "credit" {
+        fmt.Println("Processing credit card payment")
+    } 
+    else if paymentType == "upi" {
+        fmt.Println("Processing UPI payment")
+    }
+
+}
+```
+
+### Problem
+
+Adding new payment types like:
+
+- PayPal
+- Crypto
+- NetBanking
+
+requires modifying the existing function.
+
+---
+
+## ✅ Good Design
+
+Use interfaces.
+
+```go
+type PaymentProcessor interface {
+    Pay(amount float64)
+}
+```
+
+### Credit Card
+
+```go
+type CreditCardPayment struct {}
+
+func (c CreditCardPayment) Pay(amount float64) {
+    fmt.Println("Credit card payment:", amount)
+}
+```
+
+### UPI
+
+```go
+type UPIPayment struct {}
+
+func (u UPIPayment) Pay(amount float64) {
+    fmt.Println("UPI payment:", amount)
+}
+```
+
+Now new payment methods can be added **without modifying existing code**.
+
+---
+
+# 3. Liskov Substitution Principle (LSP)
+
+## Definition
+
+Subtypes must be **replaceable for their base types** without breaking functionality.
+
+If class B extends class A, then B should work anywhere A is expected.
+
+---
+
+## ❌ Bad Example
+
+```go
+type Bird interface {
+    Fly()
+}
+```
+
+```go
+type Sparrow struct {}
+
+func (s Sparrow) Fly() {
+    fmt.Println("Sparrow flying")
+}
+```
+
+```go
+type Penguin struct {}
+
+func (p Penguin) Fly() {
+    panic("Penguins cannot fly")
+}
+```
+
+### Problem
+
+Penguins cannot fly, but they are forced to implement `Fly()`.
+
+This violates **Liskov Substitution Principle**.
+
+---
+
+## ✅ Good Design
+
+Split behavior.
+
+```go
+type Bird interface {
+    Eat()
+}
+```
+
+```go
+type FlyingBird interface {
+    Fly()
+}
+```
+
+Now:
+
+- Sparrow → Bird + FlyingBird
+- Penguin → Bird only
+
+---
+
+# 4. Interface Segregation Principle (ISP)
+
+## Definition
+
+Clients should **not depend on methods they do not use**.
+
+Large interfaces should be split into **smaller specific interfaces**.
+
+---
+
+## ❌ Bad Example
+
+```go
+type Worker interface {
+    Work()
+    Eat()
+}
+```
+
+Robot implementation:
+
+```go
+type RobotWorker struct {}
+
+func (r RobotWorker) Work() {
+    fmt.Println("Robot working")
+}
+
+func (r RobotWorker) Eat() {
+    panic("Robot cannot eat")
+}
+```
+
+### Problem
+
+Robot doesn't need `Eat()` but must implement it.
+
+---
+
+## ✅ Good Design
+
+Split interfaces.
+
+```go
+type Workable interface {
+    Work()
+}
+
+type Eatable interface {
+    Eat()
+}
+```
+
+Human worker:
+
+```go
+type HumanWorker struct {}
+
+func (h HumanWorker) Work() {}
+func (h HumanWorker) Eat() {}
+```
+
+Robot worker:
+
+```go
+type RobotWorker struct {}
+
+func (r RobotWorker) Work() {}
+```
+
+Now classes only implement what they need.
+
+---
+
+# 5. Dependency Inversion Principle (DIP)
+
+## Definition
+
+High-level modules should **not depend on low-level modules**.
+
+Both should depend on **abstractions (interfaces)**.
+
+---
+
+## ❌ Bad Example
+
+```go
+type MySQLDatabase struct {}
+
+func (db MySQLDatabase) Save(data string) {}
+```
+
+```go
+type UserService struct {
+    db MySQLDatabase
+}
+```
+
+### Problem
+
+If we switch database to MongoDB → we must modify `UserService`.
+
+---
+
+## ✅ Good Design
+
+Depend on abstraction.
+
+```go
+type Database interface {
+    Save(data string)
+}
+```
+
+MySQL implementation:
+
+```go
+type MySQLDatabase struct {}
+
+func (db MySQLDatabase) Save(data string) {}
+```
+
+MongoDB implementation:
+
+```go
+type MongoDatabase struct {}
+
+func (db MongoDatabase) Save(data string) {}
+```
+
+Service:
+
+```go
+type UserService struct {
+    db Database
+}
+```
+
+Now we can inject any database implementation.
+
+---
+
+# Quick Summary
+
+| Principle | Idea |
+|------|------|
+| SRP | One class → one responsibility |
+| OCP | Extend behavior without modifying code |
+| LSP | Child classes must safely replace parents |
+| ISP | Prefer small, focused interfaces |
+| DIP | Depend on abstractions, not concrete implementations |
+
+---
+
+# Interview Tip
+
+When solving LLD problems, mention principles naturally.
+
+Example:
+
+"I'll introduce a `PaymentProcessor` interface here to follow the **Open Closed Principle**, so new payment types can be added without modifying existing code."
+
+This signals **strong design thinking** during interviews.
